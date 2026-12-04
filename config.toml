@@ -12,3 +12,8 @@ verify_jwt = true
 [functions.auth-device]
 verify_jwt = true
 
+[functions.telegram-auth-webhook]
+verify_jwt = false
+
+[functions.telegram-auth-verify]
+verify_jwt = false

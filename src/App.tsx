@@ -21,7 +21,7 @@ function Messenger() {
   if (loading) {
     return (
       <div className="min-h-dvh bg-neutral-950 flex items-center justify-center">
-        <p className="text-teal-400 font-bold">SOSOK</p>
+        <p className="text-violet-400 font-bold">SOSOK</p>
       </div>
     );
   }
@@ -81,7 +81,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryStat
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="bg-teal-500 hover:bg-teal-400 text-neutral-950 font-semibold rounded-xl px-6 py-3 transition-colors"
+              className="bg-violet-500 hover:bg-violet-400 text-neutral-950 font-semibold rounded-xl px-6 py-3 transition-colors"
             >
               Перезагрузить
             </button>
