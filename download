@@ -1,0 +1,5 @@
+VITE_SUPABASE_URL=https://twgcbhrbzlgckcbxhfqp.supabase.co
+VITE_SUPABASE_ANON_KEY=sb_publishable_dDLyfqiVXI6zCYPukRAUkg_wDObsgFp
+
+# Укажи здесь email владельца SOSOK, чтобы включить кнопку Studio
+VITE_STUDIO_ADMIN_EMAIL=

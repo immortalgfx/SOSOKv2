@@ -1,0 +1,21 @@
+{
+  "projectId": "73403094",
+  "functions": {
+    "auth-decide": {
+      "hasChanged": false,
+      "hash": "afb59e27713b792063195447317abb6d5d478e21d9b4b177b62711e6e89d5e42"
+    },
+    "auth-device": {
+      "hasChanged": false,
+      "hash": "c393071b982310d24415522baf8cb93518b08eaf28382dc0d605dbef111c6568"
+    },
+    "auth-login": {
+      "hasChanged": false,
+      "hash": "4d400f5264fe31023a653902b875ffea9af725421a8b8f1d6add090abf6183a3"
+    },
+    "auth-status": {
+      "hasChanged": false,
+      "hash": "6e60de3465c3e2e112f8176ed34bc25ec3ae1114569e96a1c0d3ff49036abdbc"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+project_id = "sosok"
+
+[functions.auth-login]
+verify_jwt = false
+
+[functions.auth-status]
+verify_jwt = false
+
+[functions.auth-decide]
+verify_jwt = true
+
+[functions.auth-device]
+verify_jwt = true
+
