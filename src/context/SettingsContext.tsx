@@ -7,7 +7,15 @@ import {
 } from 'react';
 
 export type AppLanguage = 'ru' | 'en';
-export type AppTheme = 'dark' | 'light';
+export type AppTheme = 'black-burn' | 'purple-black' | 'snow-white' | 'midnight-blue';
+
+const THEME_IDS: AppTheme[] = ['black-burn', 'purple-black', 'snow-white', 'midnight-blue'];
+
+function normalizeTheme(value: string | null): AppTheme {
+  if (value === 'light') return 'snow-white'; // прежнее сохранённое значение
+  if (value && (THEME_IDS as string[]).includes(value)) return value;
+  return 'black-burn';
+}
 
 interface SettingsContextValue {
   language: AppLanguage;
@@ -22,8 +30,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     settings: 'Настройки',
     language: 'Язык приложения',
     theme: 'Тема оформления',
-    dark: 'Тёмная',
-    light: 'Светлая',
+    'black-burn': 'Black Burn',
+    'purple-black': 'Purple Black',
+    'snow-white': 'Snow White',
+    'midnight-blue': 'Midnight Blue',
     russian: 'Русский',
     english: 'Английский',
     profile: 'Мой профиль',
@@ -34,8 +44,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     settings: 'Settings',
     language: 'App language',
     theme: 'Appearance',
-    dark: 'Dark',
-    light: 'Light',
+    'black-burn': 'Black Burn',
+    'purple-black': 'Purple Black',
+    'snow-white': 'Snow White',
+    'midnight-blue': 'Midnight Blue',
     russian: 'Russian',
     english: 'English',
     profile: 'My profile',
@@ -57,9 +69,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const [theme, setThemeState] = useState<AppTheme>(() => {
     try {
-      return localStorage.getItem('sosok-theme') === 'light' ? 'light' : 'dark';
+      return normalizeTheme(localStorage.getItem('sosok-theme'));
     } catch {
-      return 'dark';
+      return 'black-burn';
     }
   });
 

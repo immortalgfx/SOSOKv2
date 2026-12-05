@@ -3,11 +3,11 @@
   "functions": {
     "telegram-auth-verify": {
       "hasChanged": false,
-      "hash": "a5b7af9ad99048105c83e212ebb0cf26b3733bd6d2abd9bf1e371bc6d7069b56"
+      "hash": "d315e856fa0e36faa19e9d7e22de1822d062849808f3ae8438f5ebf7c0f9599e"
     },
     "telegram-auth-webhook": {
       "hasChanged": false,
-      "hash": "07d3d0a990e4a9ff6db1bcc7db5328f11436ba20bfb7ddb70856b08f593e846b"
+      "hash": "3346b46be58dfa2359aef6af5d53dfba71d5d37404236c04a756ac03afd97f16"
     }
   }
 }

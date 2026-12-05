@@ -109,7 +109,7 @@ export default function ProfileScreen({ onBack }: ProfileScreenProps) {
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={50}
-              className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-10 pr-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-teal-500 transition-colors"
+              className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-10 pr-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-violet-500 transition-colors"
             />
           </div>
           <p className="text-neutral-500 text-xs mt-1.5">Как вас будут видеть в чатах и в шапке приложения</p>
@@ -132,7 +132,7 @@ export default function ProfileScreen({ onBack }: ProfileScreenProps) {
               className={`w-full bg-neutral-900 border rounded-xl pl-10 pr-4 py-3 text-white placeholder-neutral-600 focus:outline-none transition-colors ${
                 error && error.includes('Имя пользователя')
                   ? 'border-red-500/60'
-                  : 'border-neutral-800 focus:border-teal-500'
+                  : 'border-neutral-800 focus:border-violet-500'
               }`}
             />
           </div>
@@ -150,7 +150,7 @@ export default function ProfileScreen({ onBack }: ProfileScreenProps) {
             rows={3}
             maxLength={160}
             placeholder="Пара слов о вас…"
-            className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-teal-500 transition-colors resize-none"
+            className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-violet-500 transition-colors resize-none"
           />
         </div>
 
@@ -180,7 +180,7 @@ export default function ProfileScreen({ onBack }: ProfileScreenProps) {
           </div>
         )}
         {status === 'saved' && (
-          <div className="bg-teal-500/10 border border-teal-500/30 text-teal-400 text-sm rounded-xl px-4 py-3 text-center">
+          <div className="bg-violet-500/10 border border-violet-500/30 text-violet-400 text-sm rounded-xl px-4 py-3 text-center">
             Сохранено!
           </div>
         )}
@@ -188,7 +188,7 @@ export default function ProfileScreen({ onBack }: ProfileScreenProps) {
         <button
           type="submit"
           disabled={status === 'saving' || (displayName === profile.display_name && cleanUsername === profile.username && bio === (profile.bio ?? '') && color === profile.avatar_color)}
-          className="w-full bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-neutral-950 font-semibold rounded-xl py-3 transition-colors"
+          className="w-full bg-violet-500 hover:bg-violet-400 disabled:opacity-50 text-neutral-950 font-semibold rounded-xl py-3 transition-colors"
         >
           {status === 'saving' ? 'Сохранение…' : 'Сохранить'}
         </button>

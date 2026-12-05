@@ -178,7 +178,7 @@ export default function ChatScreen({ partner, onBack }: ChatScreenProps) {
         <Avatar profile={partnerLive} online={partnerOnline} />
         <div className="min-w-0">
           <p className="text-white font-medium truncate">{partnerLive.display_name}</p>
-          <p className={`text-xs truncate ${partnerOnline ? 'text-teal-400' : 'text-neutral-500'}`}>
+          <p className={`text-xs truncate ${partnerOnline ? 'text-violet-400' : 'text-neutral-500'}`}>
             {formatLastSeen(partnerLive.last_seen_at)}
           </p>
         </div>
@@ -208,20 +208,20 @@ export default function ChatScreen({ partner, onBack }: ChatScreenProps) {
               <div
                 className={`max-w-[78%] rounded-2xl px-3.5 py-2 ${
                   mine
-                    ? 'bg-teal-600 text-white rounded-br-md'
+                    ? 'bg-violet-600 text-white rounded-br-md'
                     : 'bg-neutral-800 text-neutral-100 rounded-bl-md'
                 }`}
               >
                 <p className="text-[15px] leading-snug break-words whitespace-pre-wrap">{msg.content}</p>
                 <div className="flex items-center justify-end gap-1 mt-0.5">
-                  <span className={`text-[11px] ${mine ? 'text-teal-100' : 'text-neutral-500'}`}>
+                  <span className={`text-[11px] ${mine ? 'text-violet-100' : 'text-neutral-500'}`}>
                     {formatTime(msg.created_at)}
                   </span>
                   {mine &&
                     (msg.id.startsWith('temp-') ? null : msg.read_at ? (
-                      <CheckCheck size={14} className="text-teal-100" />
+                      <CheckCheck size={14} className="text-violet-100" />
                     ) : (
-                      <Check size={14} className="text-teal-200/60" />
+                      <Check size={14} className="text-violet-200/60" />
                     ))}
                 </div>
               </div>
@@ -240,13 +240,13 @@ export default function ChatScreen({ partner, onBack }: ChatScreenProps) {
             onKeyDown={onKeyDown}
             rows={1}
             placeholder="Сообщение…"
-            className="flex-1 resize-none bg-neutral-900 rounded-2xl px-4 py-3 text-white text-[15px] placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-teal-500 transition max-h-32"
+            className="flex-1 resize-none bg-neutral-900 rounded-2xl px-4 py-3 text-white text-[15px] placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-violet-500 transition max-h-32"
           />
           <button
             type="submit"
             disabled={!text.trim() || sending}
             aria-label="Отправить"
-            className="w-11 h-11 rounded-full bg-teal-500 hover:bg-teal-400 disabled:opacity-40 disabled:hover:bg-teal-500 flex items-center justify-center text-neutral-950 transition-colors shrink-0"
+            className="w-11 h-11 rounded-full bg-violet-500 hover:bg-violet-400 disabled:opacity-40 disabled:hover:bg-violet-500 flex items-center justify-center text-neutral-950 transition-colors shrink-0"
           >
             <Send size={19} className="-ml-0.5 mt-0.5" />
           </button>

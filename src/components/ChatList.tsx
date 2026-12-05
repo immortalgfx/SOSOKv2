@@ -158,7 +158,7 @@ export default function ChatList({ onOpenChat, onOpenProfile, onOpenStudio }: Ch
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Поиск людей по имени…"
-            className="w-full bg-neutral-900 rounded-xl pl-10 pr-4 py-2.5 text-white text-sm placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
+            className="w-full bg-neutral-900 rounded-xl pl-10 pr-4 py-2.5 text-white text-sm placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-violet-500 transition"
           />
         </div>
       </header>
@@ -184,7 +184,7 @@ export default function ChatList({ onOpenChat, onOpenProfile, onOpenStudio }: Ch
                   <p className="text-white font-medium truncate">{p.display_name}</p>
                   <p className="text-neutral-500 text-sm truncate">@{p.username}</p>
                 </div>
-                <MessageCircle size={18} className="ml-auto text-teal-500 shrink-0" />
+                <MessageCircle size={18} className="ml-auto text-violet-500 shrink-0" />
               </button>
             ))}
           </div>
@@ -223,7 +223,7 @@ export default function ChatList({ onOpenChat, onOpenProfile, onOpenStudio }: Ch
                             {c.lastMessage.sender_id === session?.user.id && (
                               <span className="inline-flex mr-1 align-[-2px]">
                                 {c.lastMessage.read_at ? (
-                                  <CheckCheck size={14} className="text-teal-500" />
+                                  <CheckCheck size={14} className="text-violet-500" />
                                 ) : (
                                   <Check size={14} className="text-neutral-500" />
                                 )}
@@ -232,7 +232,7 @@ export default function ChatList({ onOpenChat, onOpenProfile, onOpenStudio }: Ch
                             {c.lastMessage.content}
                           </p>
                           {c.unread > 0 && (
-                            <span className="bg-teal-500 text-neutral-950 text-xs font-bold rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center shrink-0">
+                            <span className="bg-violet-500 text-neutral-950 text-xs font-bold rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center shrink-0">
                               {c.unread}
                             </span>
                           )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { ArrowLeft, Send, ShieldCheck, RefreshCw } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 const TELEGRAM_BOT_URL = 'https://t.me/Sosok_Auth_Bot?start=auth';
 const CODE_LENGTH = 6;
@@ -113,12 +114,10 @@ export default function TelegramCodeScreen({ onBack }: CodeScreenProps) {
         return;
       }
       // Establish the Supabase session client-side from server-issued tokens.
-      const { error: sessionError } = await import('@/lib/supabase').then(({ supabase }) =>
-        supabase.auth.setSession({
-          access_token: body.session.access_token,
-          refresh_token: body.session.refresh_token,
-        })
-      );
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: body.session.access_token,
+        refresh_token: body.session.refresh_token,
+      });
       if (sessionError) {
         setError('Не удалось открыть сессию. Попробуйте ещё раз.');
         setChecking(false);
