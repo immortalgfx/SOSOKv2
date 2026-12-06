@@ -123,11 +123,15 @@ export default function TelegramCodeScreen({ onBack }: CodeScreenProps) {
         setChecking(false);
         return;
       }
-    } catch {
-      setError('Нет связи с сервером. Проверьте интернет и попробуйте снова.');
-      setChecking(false);
-    }
-  };
+   } catch (err) {
+  console.error('Telegram auth request failed:', err);
+  setError(
+    err instanceof Error
+      ? `Ошибка запроса: ${err.message}`
+      : 'Не удалось отправить запрос.'
+  );
+  setChecking(false);
+}
 
   const requestNewCode = () => {
     if (cooldown > 0) return;
