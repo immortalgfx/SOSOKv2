@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+const url = 'https://twgcbhrbzlgckcbxhfqp.supabase.co';
+const anonKey = 'sb_publishable_dDLyfqiVXI6zCYPukRAUkg_wDObsgFp';
 
 export const supabase = createClient(url, anonKey, {
   realtime: { params: { eventsPerSecond: 20 } },
