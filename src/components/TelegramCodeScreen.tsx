@@ -132,7 +132,7 @@ export default function TelegramCodeScreen({ onBack }: CodeScreenProps) {
   );
   setChecking(false);
 }
-
+};
   const requestNewCode = () => {
     if (cooldown > 0) return;
     setCooldown(RESEND_COOLDOWN_SECONDS);
