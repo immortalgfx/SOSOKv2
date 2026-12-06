@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
       type: 'magiclink',
       email,
     });
-    if (linkError || !linkData?.properties?.token) {
+    if (linkError || !linkData?.properties?.hashed_token) {
       console.error('generateLink failed', linkError?.message);
       return json({ error: 'Не удалось создать сессию. Попробуйте ещё раз.' }, 500);
     }
@@ -121,7 +121,6 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         type: linkData.properties.verification_type ?? 'magiclink',
         token: linkData.properties.token,
-        email,
       }),
     });
     if (!verifyRes.ok) {
