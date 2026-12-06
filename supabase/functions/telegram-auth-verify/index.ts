@@ -41,47 +41,30 @@ Deno.serve(async (req: Request) => {
 
     const codeHash = await sha256Hex(code);
 
-    // The newest still-active code record. Wrong guesses are charged against
-    // this record so brute force is bounded even though the client never
-    // sends a Telegram user id.
-    const { data: newest } = await admin
+    // Look up the record by the hash of the entered code — not by «newest
+    // row», so an unrelated or stale code can never shadow a valid one.
+    const { data: record } = await admin
       .from('telegram_login_codes')
       .select('id, attempts, code_hash, used_at, expires_at, telegram_user_id, telegram_username')
+      .eq('code_hash', codeHash)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (!newest) {
-      return json({ error: 'Код не найден. Сначала запросите его в Telegram.' }, 404);
+    if (!record) {
+      return json({ error: 'Код не найден. Запросите новый код в Telegram.' }, 404);
     }
 
-    // Server-side expiry on the actual newest record, so a wrong or stale
-    // record never masks the real reason.
-    if (newest.used_at) {
+    if (record.used_at) {
       return json({ error: 'Этот код уже использован. Запросите новый в Telegram.' }, 410);
     }
-    if (new Date(newest.expires_at as string).getTime() < Date.now()) {
+    if (new Date(record.expires_at as string).getTime() < Date.now()) {
       await admin
         .from('telegram_login_codes')
         .update({ used_at: new Date().toISOString() })
-        .eq('id', newest.id)
+        .eq('id', record.id)
         .is('used_at', null);
       return json({ error: 'Срок действия кода истёк. Запросите новый в Telegram.' }, 410);
-    }
-
-    const record = newest;
-
-    if (record.code_hash !== codeHash) {
-      const attempts = (record.attempts ?? 0) + 1;
-      if (attempts >= MAX_ATTEMPTS) {
-        await admin
-          .from('telegram_login_codes')
-          .update({ attempts, used_at: new Date().toISOString() })
-          .eq('id', record.id);
-        return json({ error: 'Слишком много неверных попыток. Запросите новый код в Telegram.' }, 429);
-      }
-      await admin.from('telegram_login_codes').update({ attempts }).eq('id', record.id);
-      return json({ error: 'Неверный код. Проверьте его в Telegram и попробуйте снова.' }, 401);
     }
 
     // Single-use enforcement: atomic claim; only one request can flip used_at.
