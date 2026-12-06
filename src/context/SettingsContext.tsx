@@ -13,7 +13,9 @@ const THEME_IDS: AppTheme[] = ['black-burn', 'purple-black', 'snow-white', 'midn
 
 function normalizeTheme(value: string | null): AppTheme {
   if (value === 'light') return 'snow-white'; // прежнее сохранённое значение
-  if (value && (THEME_IDS as string[]).includes(value)) return value;
+  if (value && (THEME_IDS as readonly string[]).includes(value)) {
+    return value as AppTheme;
+  }
   return 'black-burn';
 }
 

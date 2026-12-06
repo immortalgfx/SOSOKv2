@@ -14,6 +14,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 const MAX_ATTEMPTS = 5;
+const CODE_TTL_MS = 5 * 60 * 1000;
 
 async function sha256Hex(input: string): Promise<string> {
   const data = new TextEncoder().encode(input);
@@ -43,18 +44,32 @@ Deno.serve(async (req: Request) => {
     // The newest still-active code record. Wrong guesses are charged against
     // this record so brute force is bounded even though the client never
     // sends a Telegram user id.
-    const { data: record } = await admin
+    const { data: newest } = await admin
       .from('telegram_login_codes')
       .select('id, attempts, code_hash, used_at, expires_at, telegram_user_id, telegram_username')
-      .is('used_at', null)
-      .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (!record) {
+    if (!newest) {
+      return json({ error: 'Код не найден. Сначала запросите его в Telegram.' }, 404);
+    }
+
+    // Server-side expiry on the actual newest record, so a wrong or stale
+    // record never masks the real reason.
+    if (newest.used_at) {
+      return json({ error: 'Этот код уже использован. Запросите новый в Telegram.' }, 410);
+    }
+    if (new Date(newest.expires_at as string).getTime() < Date.now()) {
+      await admin
+        .from('telegram_login_codes')
+        .update({ used_at: new Date().toISOString() })
+        .eq('id', newest.id)
+        .is('used_at', null);
       return json({ error: 'Срок действия кода истёк. Запросите новый в Telegram.' }, 410);
     }
+
+    const record = newest;
 
     if (record.code_hash !== codeHash) {
       const attempts = (record.attempts ?? 0) + 1;

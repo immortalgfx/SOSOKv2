@@ -37,7 +37,12 @@ Deno.serve(async (req: Request) => {
     const provided = url.searchParams.get('token');
     const expected = Deno.env.get('TELEGRAM_WEBHOOK_SECRET');
 
-    if (!expected || !provided || provided !== expected) {
+    if (!expected) {
+      // No secret configured in Supabase: every update would be untrusted.
+      console.error('TELEGRAM_WEBHOOK_SECRET is not configured');
+      return json({ ok: false }, 500);
+    }
+    if (!provided || provided !== expected) {
       return json({ ok: false }, 401);
     }
 
@@ -93,7 +98,7 @@ Deno.serve(async (req: Request) => {
         telegram_user_id: telegramUserId,
         telegram_username: message.from.username ?? null,
         attempts: 0,
-        expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+        expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
       });
 
     if (insertError) {
@@ -110,7 +115,7 @@ Deno.serve(async (req: Request) => {
           chat_id: chatId,
           text:
             `Твой код для входа в SOSOK:\n\n${code}\n\n` +
-            'Код действует 10 минут и может быть использован только один раз. ' +
+            'Код действует 5 минут и может быть использован только один раз. ' +
             'Никому не сообщай его.',
         }),
       },
