@@ -2,73 +2,113 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Authorization, X-Client-Info, Apikey',
 };
 
-function json(body: unknown, status = 200): Response {
+function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
 }
 
-const MAX_ATTEMPTS = 5;
-const CODE_TTL_MS = 5 * 60 * 1000;
+const CODE_TTL_MS = 10 * 60 * 1000;
 
 async function sha256Hex(input: string): Promise<string> {
-  const data = new TextEncoder().encode(input);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(input),
+  );
+
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
-function emailForTelegramId(telegramUserId: string): string {
-  return `tg_${telegramUserId}@sosok.internal`;
+function emailForTelegramId(id: string) {
+  return `tg_${id}@sosok.internal`;
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 200, headers: corsHeaders });
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 200, headers: corsHeaders });
+  }
 
   try {
+    if (req.method !== 'POST') {
+      return json({ error: 'Method not allowed' }, 405);
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+
+    if (!supabaseUrl || !serviceKey || !anonKey) {
+      console.error('Missing Supabase environment variables');
+      return json({ error: 'Server configuration error' }, 500);
+    }
+
     const { code } = await req.json();
+
     if (typeof code !== 'string' || !/^\d{6}$/.test(code)) {
       return json({ error: 'Введите шестизначный код.' }, 400);
     }
 
-    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-      auth: { autoRefreshToken: false, persistSession: false },
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
     });
 
     const codeHash = await sha256Hex(code);
 
-    // Look up the record by the hash of the entered code — not by «newest
-    // row», so an unrelated or stale code can never shadow a valid one.
-    const { data: record } = await admin
+    const { data: record, error: lookupError } = await admin
       .from('telegram_login_codes')
-      .select('id, attempts, code_hash, used_at, expires_at, telegram_user_id, telegram_username')
+      .select(
+        'id, attempts, code_hash, used_at, expires_at, telegram_user_id, telegram_username',
+      )
       .eq('code_hash', codeHash)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
 
+    if (lookupError) {
+      console.error('Code lookup failed:', lookupError.message);
+      return json({ error: 'Ошибка поиска кода.' }, 500);
+    }
+
     if (!record) {
-      return json({ error: 'Код не найден. Запросите новый код в Telegram.' }, 404);
+      return json({
+        error: 'Код не найден. Запросите новый код в Telegram.',
+      }, 404);
     }
 
     if (record.used_at) {
-      return json({ error: 'Этот код уже использован. Запросите новый в Telegram.' }, 410);
+      return json({ error: 'Код уже использован. Запросите новый.' }, 410);
     }
-    if (new Date(record.expires_at as string).getTime() < Date.now()) {
+
+    if (
+      !record.expires_at ||
+      new Date(record.expires_at).getTime() < Date.now() ||
+      Date.now() - new Date(record.expires_at).getTime() > CODE_TTL_MS
+    ) {
       await admin
         .from('telegram_login_codes')
         .update({ used_at: new Date().toISOString() })
         .eq('id', record.id)
         .is('used_at', null);
-      return json({ error: 'Срок действия кода истёк. Запросите новый в Telegram.' }, 410);
+
+      return json({ error: 'Срок действия кода истёк. Запросите новый.' }, 410);
     }
 
-    // Single-use enforcement: atomic claim; only one request can flip used_at.
-    const { data: claimed } = await admin
+    if ((record.attempts ?? 0) >= 5) {
+      return json({ error: 'Слишком много попыток. Запросите новый код.' }, 429);
+    }
+
+    const { data: claimed, error: claimError } = await admin
       .from('telegram_login_codes')
       .update({ used_at: new Date().toISOString() })
       .eq('id', record.id)
@@ -76,76 +116,102 @@ Deno.serve(async (req: Request) => {
       .select('id')
       .maybeSingle();
 
-    if (!claimed) {
-      return json({ error: 'Этот код уже использован. Запросите новый в Telegram.' }, 410);
+    if (claimError) {
+      console.error('Code claim failed:', claimError.message);
+      return json({ error: 'Не удалось подтвердить код.' }, 500);
     }
 
-    // Find or lazily provision the underlying auth user for this Telegram id.
-    const email = emailForTelegramId(record.telegram_user_id as string);
+    if (!claimed) {
+      return json({ error: 'Код уже использован. Запросите новый.' }, 410);
+    }
+
+    const email = emailForTelegramId(String(record.telegram_user_id));
 
     let userId: string | undefined;
-    const { data: existingUsers } = await admin.auth.admin.listUsers();
-    userId = existingUsers?.users?.find((u) => u.email === email)?.id;
+
+    const { data: existingUsers, error: usersError } =
+      await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+
+    if (usersError) {
+      console.error('User lookup failed:', usersError.message);
+      return json({ error: 'Не удалось найти аккаунт.' }, 500);
+    }
+
+    userId = existingUsers.users.find((u) => u.email === email)?.id;
 
     if (!userId) {
-      const { data: created, error: createError } = await admin.auth.admin.createUser({
-        email,
-        email_confirm: true,
-        user_metadata: {
-          username: record.telegram_username ?? `tg_${record.telegram_user_id}`,
-          display_name: record.telegram_username ?? 'Пользователь',
-          telegram_user_id: record.telegram_user_id,
-        },
-      });
+      const { data: created, error: createError } =
+        await admin.auth.admin.createUser({
+          email,
+          email_confirm: true,
+          user_metadata: {
+            username: record.telegram_username ?? `tg_${record.telegram_user_id}`,
+            display_name: record.telegram_username ?? 'Пользователь',
+            telegram_user_id: record.telegram_user_id,
+          },
+        });
+
       if (createError || !created?.user) {
-        console.error('user provisioning failed', createError?.message);
-        return json({ error: 'Не удалось создать аккаунт. Попробуйте ещё раз.' }, 500);
+        console.error('User creation failed:', createError?.message);
+        return json({ error: 'Не удалось создать аккаунт.' }, 500);
       }
+
       userId = created.user.id;
     }
 
-    // Issue a one-time magic link for this user and exchange it for a real
-    // session server-side. The client receives only the resulting session.
-    const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
-      type: 'magiclink',
-      email,
-    });
-    if (linkError || !linkData?.properties?.hashed_token) {
-      console.error('generateLink failed', linkError?.message);
-      return json({ error: 'Не удалось создать сессию. Попробуйте ещё раз.' }, 500);
+    const { data: linkData, error: linkError } =
+      await admin.auth.admin.generateLink({
+        type: 'magiclink',
+        email,
+      });
+
+    const tokenHash = linkData?.properties?.hashed_token;
+
+    if (linkError || !tokenHash) {
+      console.error('Magic link generation failed:', linkError?.message);
+      return json({ error: 'Не удалось создать сессию.' }, 500);
     }
 
-    const verifyRes = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/verify`, {
+    const verifyRes = await fetch(`${supabaseUrl}/auth/v1/verify`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: Deno.env.get('SUPABASE_ANON_KEY')! },
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+      },
       body: JSON.stringify({
         type: linkData.properties.verification_type ?? 'magiclink',
-        token: linkData.properties.token,
+        token_hash: tokenHash,
       }),
     });
-    if (!verifyRes.ok) {
-      console.error('verify failed', verifyRes.status);
-      return json({ error: 'Не удалось подтвердить вход. Попробуйте ещё раз.' }, 500);
-    }
+
     const session = await verifyRes.json();
 
-    const accessToken: string | undefined = session?.access_token;
-    const refreshToken: string | undefined = session?.refresh_token;
-    if (!accessToken || !refreshToken) {
-      return json({ error: 'Сессия не создана. Попробуйте ещё раз.' }, 500);
+    if (!verifyRes.ok) {
+      console.error('Session verification failed:', verifyRes.status, session);
+      return json({ error: 'Не удалось подтвердить вход.' }, 500);
+    }
+
+    if (!session?.access_token || !session?.refresh_token) {
+      console.error('Session tokens missing');
+      return json({ error: 'Сессия не создана.' }, 500);
     }
 
     return json({
       verified: true,
       session: {
-        access_token: accessToken,
-        refresh_token: refreshToken,
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
         expires_in: session.expires_in ?? 3600,
         user: session.user ?? { id: userId },
       },
     });
   } catch (err) {
-    console.error('telegram-auth-verify failed', err instanceof Error ? err.message : err);
+    console.error(
+      'telegram-auth-verify failed:',
+      err instanceof Error ? err.message : 'Unknown error',
+    );
+
     return json({ error: 'Внутренняя ошибка. Попробуйте ещё раз.' }, 500);
   }
 });
+
