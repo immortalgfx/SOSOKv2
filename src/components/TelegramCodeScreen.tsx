@@ -95,12 +95,12 @@ export default function TelegramCodeScreen({ onBack }: CodeScreenProps) {
     setError(null);
 
     try {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-auth-verify`;
+    const url = 'https://twgcbhrbzlgckcbxhfqp.supabase.co/functions/v1/telegram-auth-verify';
       const res = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+         Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
           apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
         },
         body: JSON.stringify({ code }),
